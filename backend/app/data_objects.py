@@ -52,7 +52,7 @@ class DataObject:
         return desc
 
     def filter_by(self, column: str, value: Any) -> "DataObject":
-        """Filter data by column matching value."""
+        """Filter data by column matching value (case-insensitive for strings)."""
         logger.info(f"[DataObject {self.object_id}] Filtering by {column}={value}")
 
         # Validate column exists
@@ -62,7 +62,16 @@ class DataObject:
             logger.error(f"[DataObject {self.object_id}] {error_msg}")
             raise ValueError(error_msg)
 
-        filtered_data = self._data[self._data[column] == value].copy()
+        # Perform case-insensitive filtering for string values
+        if isinstance(value, str):
+            # Case-insensitive comparison for string columns
+            filtered_data = self._data[
+                self._data[column].astype(str).str.lower() == value.lower()
+            ].copy()
+        else:
+            # Exact match for non-string values
+            filtered_data = self._data[self._data[column] == value].copy()
+        
         new_obj = DataObject(
             _data=filtered_data,
             manipulations=self.manipulations + [f"filtered by {column}='{value}'"],
