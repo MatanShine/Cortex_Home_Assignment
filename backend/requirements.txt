@@ -8,4 +8,12 @@ pytest
 sqlalchemy
 cachetools
 typing_extensions
-
+pandas
+pyarrow
+langgraph
+langchain
+langchain-openai
+langchain-community
+langgraph-prebuilt
+langgraph-sdk
+langgraph-checkpoint-sqlite

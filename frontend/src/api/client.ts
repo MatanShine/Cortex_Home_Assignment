@@ -8,8 +8,15 @@ export interface ChatRequest {
   employee_name: string | null;
 }
 
+export interface ReasoningStep {
+  thought: string;
+  action: string;
+  observation: string;
+}
+
 export interface ChatResponse {
   message: string;
+  reasoning_steps: ReasoningStep[];
   employee_id: string | null;
   employee_name: string | null;
 }

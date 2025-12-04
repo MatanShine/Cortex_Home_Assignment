@@ -1,35 +1,42 @@
 """
 API endpoints for the application.
 """
-from fastapi import APIRouter
-from app.schemas.api_schemas import ChatRequest, ChatResponse
-from app.services.llm.llm_client import authenticate_employee, regular_employee_query, ciso_query
-from app.db.verifiers import employee_exists_in_database, is_ciso
+from fastapi import APIRouter, HTTPException
+from app.schemas.api_schemas import ChatRequest, ChatResponse, ReasoningStep
+from app.agent import app
 
 api_router = APIRouter()
 
 @api_router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
-    """
-    Chat endpoint for direct LLM interaction.
-    No authentication required.
-    """
-    # Query LLM directly (uses default system prompt)
-    if request.employee_id and request.employee_name and employee_exists_in_database(request.employee_id, request.employee_name):
-        if is_ciso(request.employee_id, request.employee_name):
-            response = await ciso_query(request.message, history=request.history, employee_id=request.employee_id, employee_name=request.employee_name)
-        else:
-            response = await regular_employee_query(request.message, history=request.history, employee_id=request.employee_id, employee_name=request.employee_name)
+    try:
+        # Our agent uses user_input, not messages
+        # For now, we'll just use the current message and ignore history
+        # (the agent is stateless and doesn't maintain conversation context)
+        
+        # Invoke agent with the current user message
+        inputs = {"user_input": request.message}
+        result = app.invoke(inputs)
+        
+        # Get response from the 'final' key
+        response_text = result.get("final", "")
+        
+        # Extract reasoning steps from the result
+        reasoning_steps_raw = result.get("reasoning_steps", [])
+        reasoning_steps = [
+            ReasoningStep(
+                thought=step.get("thought", ""),
+                action=step.get("action", ""),
+                observation=step.get("observation", ""),
+            )
+            for step in reasoning_steps_raw
+        ]
+        
         return ChatResponse(
-            message=response["message"],
-            employee_id=request.employee_id,
-            employee_name=request.employee_name
+            message=response_text,
+            reasoning_steps=reasoning_steps
         )
-    else:
-        response = await authenticate_employee(request.message, history=request.history)
-        return ChatResponse(
-            message=response["message"],
-            employee_id=response["employee_id"],
-            employee_name=response["employee_first_name"]
-        )
-
+    except Exception as e:
+        # Log the error for debugging
+        print(f"Error in chat endpoint: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

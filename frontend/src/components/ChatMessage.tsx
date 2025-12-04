@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { ReasoningStep } from '../api/client';
 import '../styles/chat.css';
 
 export interface ChatMessageProps {
   message: string;
   isUser: boolean;
   timestamp?: Date;
+  reasoningSteps?: ReasoningStep[];
 }
 
 const parseMessage = (text: string): React.ReactNode[] => {
@@ -71,11 +73,60 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   message,
   isUser,
   timestamp,
+  reasoningSteps = [],
 }) => {
+  const [isReasoningExpanded, setIsReasoningExpanded] = useState(false);
+
   return (
     <div className={`chat-message ${isUser ? 'user-message' : 'assistant-message'}`}>
       <div className="message-content">
         <div className="message-text">{parseMessage(message)}</div>
+        
+        {!isUser && reasoningSteps.length > 0 && (
+          <div className="reasoning-section">
+            <button
+              className="reasoning-toggle"
+              onClick={() => setIsReasoningExpanded(!isReasoningExpanded)}
+              aria-expanded={isReasoningExpanded}
+            >
+              <span className="reasoning-toggle-icon">
+                {isReasoningExpanded ? '▼' : '▶'}
+              </span>
+              <span className="reasoning-toggle-text">
+                {isReasoningExpanded ? 'Hide' : 'Show'} Reasoning ({reasoningSteps.length} step{reasoningSteps.length !== 1 ? 's' : ''})
+              </span>
+            </button>
+            
+            {isReasoningExpanded && (
+              <div className="reasoning-steps">
+                {reasoningSteps.map((step, index) => (
+                  <div key={index} className="reasoning-step">
+                    <div className="reasoning-step-header">
+                      <span className="reasoning-step-number">Step {index + 1}</span>
+                    </div>
+                    <div className="reasoning-step-content">
+                      <div className="reasoning-field">
+                        <strong>Thought:</strong>
+                        <div className="reasoning-value">{step.thought}</div>
+                      </div>
+                      <div className="reasoning-field">
+                        <strong>Action:</strong>
+                        <div className="reasoning-value reasoning-action">{step.action}</div>
+                      </div>
+                      {step.observation && (
+                        <div className="reasoning-field">
+                          <strong>Observation:</strong>
+                          <div className="reasoning-value reasoning-observation">{step.observation}</div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        
         {timestamp && (
           <div className="message-timestamp">
             {timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

@@ -57,7 +57,7 @@ export const Chat: React.FC<ChatProps> = ({
       const timer = setTimeout(() => {
         const systemMessage: Message = {
           id: 'system-init',
-          message: 'Hello! Please provide your name and ID before asking anything further.',
+          message: 'Hello! I am a real estate asset management agent. How can I help you?',
           isUser: false,
           timestamp: new Date(),
         };
@@ -113,6 +113,7 @@ export const Chat: React.FC<ChatProps> = ({
         message: response.message,
         isUser: false,
         timestamp: new Date(),
+        reasoningSteps: response.reasoning_steps || [],
       };
 
       onUpdateSession(
@@ -162,6 +163,7 @@ export const Chat: React.FC<ChatProps> = ({
             message={msg.message}
             isUser={msg.isUser}
             timestamp={msg.timestamp}
+            reasoningSteps={msg.reasoningSteps}
           />
         ))}
         {isLoading && (
